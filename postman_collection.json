@@ -1,0 +1,108 @@
+{
+	"info": {
+		"name": "Order & Payment Platform",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Create Success Order",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Idempotency-Key",
+						"value": "postman-test-1"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"customer_id\": \"cust-101\",\n    \"item_name\": \"Mechanical Keyboard\",\n    \"amount\": 15000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/orders"
+				}
+			}
+		},
+		{
+			"name": "Create Failed Order (Limit)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"customer_id\": \"cust-102\",\n    \"item_name\": \"High-end Laptop\",\n    \"amount\": 150000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8080/orders"
+				}
+			}
+		},
+		{
+			"name": "Get Order Details",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/orders/:id",
+					"variable": [
+						{
+							"key": "id",
+							"value": "PASTE_ORDER_ID_HERE"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Get Orders By Amount Range",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/orders?min_amount=5&max_amount=100"
+				}
+			}
+		},
+		{
+            "name": "Cancel Order",
+            "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                    "raw": "http://localhost:8080/orders/:id/cancel",
+                    "variable": [
+                        {
+                            "key": "id",
+                            "value": "PASTE_ORDER_ID_HERE"
+                        }
+                    ]
+                }
+            }
+        },
+		{
+			"name": "Check Payment Status (Direct)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8081/payments/:order_id",
+					"variable": [
+						{
+							"key": "order_id",
+							"value": "PASTE_ORDER_ID_HERE"
+						}
+					]
+				}
+			}
+		}
+	]
+}
