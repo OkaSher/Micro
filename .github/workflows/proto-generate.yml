@@ -1,0 +1,53 @@
+name: Generate and Push Protos
+
+on:
+  push:
+    paths:
+      - 'protos/**'
+
+jobs:
+  generate-protos:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Setup Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.20'
+
+    - name: Install Protoc
+      uses: arduino/setup-protoc@v2
+      with:
+        version: "24.4"
+
+    - name: Install Protoc Go Plugins
+      run: |
+        go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+        go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+        echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+    - name: Generate Go Code from Protos
+      run: |
+        mkdir -p gen/payment
+        mkdir -p gen/order
+        protoc --go_out=gen/payment --go_opt=paths=source_relative \
+             --go-grpc_out=gen/payment --go-grpc_opt=paths=source_relative \
+             --proto_path=protos protos/payment/payment.proto
+             
+        protoc --go_out=gen/order --go_opt=paths=source_relative \
+             --go-grpc_out=gen/order --go-grpc_opt=paths=source_relative \
+             --proto_path=protos protos/order/order.proto
+
+    - name: Push Generated Files to Generated Branch
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git checkout --orphan generated
+        git rm -rf .
+        mv gen/* .
+        rm -rf gen
+        git add .
+        git commit -m "Auto-generated proto code"
+        git push origin generated -f

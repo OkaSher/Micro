@@ -7,7 +7,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
+	"google.golang.org/grpc"
+	"net"
+
+	pb "github.com/OkaSher/assignment-generated/payment"
 	"payment-service/internal/repository"
+	grpctransport "payment-service/internal/transport/grpc"
 	httptransport "payment-service/internal/transport/http"
 	"payment-service/internal/usecase"
 )
@@ -42,9 +47,31 @@ func main() {
 		port = "8081"
 	}
 
-	log.Printf("Starting Payment Service on port %s", port)
+	grpcPort := os.Getenv("GRPC_PORT")
+	if grpcPort == "" {
+		grpcPort = "50051"
+	}
+
+	lis, err := net.Listen("tcp", ":"+grpcPort)
+	if err != nil {
+		log.Fatalf("failed to listen on gRPC port: %v", err)
+	}
+
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(grpctransport.LoggingInterceptor),
+	)
+	pb.RegisterPaymentServiceServer(grpcServer, grpctransport.NewPaymentServer(uc))
+
+	go func() {
+		log.Printf("Starting Payment Service gRPC on port %s", grpcPort)
+		if err := grpcServer.Serve(lis); err != nil {
+			log.Fatalf("failed to serve gRPC: %v", err)
+		}
+	}()
+
+	log.Printf("Starting Payment Service HTTP on port %s", port)
 	if err := router.Run(":" + port); err != nil {
-		log.Fatalf("Failed to run server: %v", err)
+		log.Fatalf("Failed to run HTTP server: %v", err)
 	}
 }
 
